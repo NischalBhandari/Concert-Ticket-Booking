@@ -53,9 +53,33 @@ CREATE TABLE booking_items(
     booking_id UUID NOT NULL REFERENCES bookings(id),
     item_name TEXT NOT NULL,
     item_price_cents INTEGER NOT NULL,
+    quantity INTEGER NOT NULL CHECK(quantity > 0),
     tier_id INT NOT NULL REFERENCES tiers(id),
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE (tier_id, seat_id)
+    UNIQUE (booking_id, tier_id)
 );
 
+
+--- SEED DATA ---
+
+INSERT INTO users (name) VALUES
+  ('Alice (US)'),
+  ('Bikash (Nepal)'),
+  ('Chen (Singapore)');
+
+
+INSERT INTO events (name, description, start_time, end_time) VALUES
+  ('Winter Rock Night', 'Live concert', '2027-01-15 19:00+05:45', '2027-01-15 23:00+05:45');
+
+INSERT INTO tiers (event_id, name, price_cents, kind, capacity, available) VALUES
+  (1, 'VIP',       10000, 'seated',   NULL, NULL),
+  (1, 'Front Row',  5000, 'seated',   NULL, NULL),
+  (1, 'GA',         1000, 'standing', 3000, 3000);
+
+INSERT INTO seats (tier_id, label)
+SELECT 1, 'VIP-' || lpad(g::text, 3, '0') FROM generate_series(1, 100) g;
+
+
+INSERT INTO seats (tier_id, label)
+SELECT 2, 'FR-' || lpad(g::text, 3, '0') FROM generate_series(1, 500) g;
 
