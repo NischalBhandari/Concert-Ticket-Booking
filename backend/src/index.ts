@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { pool } from "./db";
+import eventsRouter from "./routes/events.routes";
 
 
 const app = express();
@@ -16,6 +17,11 @@ app.get("/health", async (_req, res) => {
         res.status(500).json({ok: false, error: "Database connection failed."});
     }
 });
+
+app.use("/events",eventsRouter);
+
+// 404 for all other routes
+app.use((_req, res) => res.status(404).json({ error: "not found" }));
 
 
 const PORT = process.env.PORT || 4000;

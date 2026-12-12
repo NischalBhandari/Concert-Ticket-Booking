@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ticketing_password
       POSTGRES_DB: ticketing_db
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./backend/db:/docker-entrypoint-initdb.d
