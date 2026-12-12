@@ -4,6 +4,7 @@ import cors from "cors";
 import { pool } from "./db";
 import eventsRouter from "./routes/events.routes";
 import userRouter from "./routes/users.routes";
+import bookingsRouter from "./routes/bookings.routes";
 
 
 const app = express();
@@ -21,7 +22,7 @@ app.get("/health", async (_req, res) => {
 
 app.use("/events",eventsRouter);
 app.use("/users", userRouter);
-
+app.use('/bookings', bookingsRouter);
 // 404 for all other routes
 app.use((_req, res) => res.status(404).json({ error: "not found" }));
 

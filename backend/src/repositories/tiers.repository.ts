@@ -1,5 +1,5 @@
 import { pool } from "../db";
-
+import { PoolClient } from "pg";
 export interface TierAvailability 
 { id: number, name:string, kind: "seated" | "standing", price_cents:number, remaining:number}
 
@@ -12,3 +12,4 @@ export async function getTiersWithAvailability(eventId: number): Promise<TierAva
          GROUP BY t.id ORDER BY t.price_cents DESC`);   
     return rows;
 }
+

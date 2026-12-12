@@ -51,13 +51,16 @@ CREATE TABLE seats (
 CREATE TABLE booking_items(
     id SERIAL PRIMARY KEY,
     booking_id UUID NOT NULL REFERENCES bookings(id),
-    item_name TEXT NOT NULL,
     item_price_cents INTEGER NOT NULL,
     quantity INTEGER NOT NULL CHECK(quantity > 0),
     tier_id INT NOT NULL REFERENCES tiers(id),
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (booking_id, tier_id)
 );
+
+CREATE INDEX seats_free_idx ON seats (tier_id) WHERE booking_id IS NULL;
+
+CREATE INDEX bookings_pending_expiry_idx ON bookings (expires_at) WHERE status = 'pending';
 
 
 --- SEED DATA ---
