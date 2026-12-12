@@ -1,6 +1,7 @@
 import { pool } from "../db";
 
-export interface TierAvailability { id: number, name:string, kind: "seated" | "standing", price_cents:number, remaining:number}
+export interface TierAvailability 
+{ id: number, name:string, kind: "seated" | "standing", price_cents:number, remaining:number}
 
 
 export async function getTiersWithAvailability(eventId: number): Promise<TierAvailability[]> {

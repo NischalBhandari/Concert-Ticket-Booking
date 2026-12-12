@@ -1,9 +1,10 @@
 import {Router} from "express";
-import {getEventTiers} from "../controllers/events.controller";
+import {getEvents, getEventTiers} from "../controllers/events.controller";
 
 const router = Router();
 
 router.get("/:id/tiers", getEventTiers);
+router.get("/", getEvents);
 
 
 export default router;
