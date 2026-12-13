@@ -24,7 +24,7 @@ export default function App() {
           onChange={e => f.setUserId(Number(e.target.value))}
           disabled={f.step !== "shop"}   // don't switch user mid-purchase
         >
-          {[1, 2, 3, 4, 5].map(id => <option key={id} value={id}>User {id}</option>)}
+          {f.users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
         </select>
       </header>
 

@@ -33,3 +33,10 @@ export function confirmBooking(id: string, simulate: "success" | "failure") {
     body: JSON.stringify({ simulate }),
   });
 }
+
+export type User = { id: number; name: string };
+export async function getUsers(): Promise<User[]> {
+  const res = await fetch(`${API}/users`);
+  if (!res.ok) throw new Error("Failed to load users");
+  return res.json();
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getTiers, createBooking, confirmBooking, type Tier, type Booking } from "../api";
+import { getTiers, createBooking, confirmBooking, type Tier, type Booking, type User, getUsers } from "../api";
 
 type Step = "shop" | "checkout" | "done";
 
@@ -16,10 +16,14 @@ export function useBookingFlow(eventId: number) {
   const [busy, setBusy] = useState(false);
   const [paid, setPaid] = useState(false);
   const [checkoutKey, setCheckoutKey] = useState(() => crypto.randomUUID());
+  const [users, setUsers] = useState<User[]>([]);
 
   useEffect(() => {
     getTiers(eventId).then(setTiers).catch(e => setError(e.message));
   }, [eventId]);
+  useEffect(() => {
+  getUsers().then(setUsers).catch(e => setError(e.message));
+}, [])
 
   const setQty = (tierId: number, q: number) => setCart(c => ({ ...c, [tierId]: q }));
 
@@ -69,7 +73,7 @@ export function useBookingFlow(eventId: number) {
   }
 
   return {
-    tiers, cart, setQty, userId, setUserId, step, booking,
+    tiers, cart, setQty, users, userId, setUserId, step, booking,
     result, error, busy, paid, checkout, pay, startOver,
   };
 }
