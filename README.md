@@ -9,15 +9,27 @@ This concert booking app allows users to book tickets for three tiers GA, VIP an
 
 ## Run locally
 ```bash
+
+git clone https://github.com/NischalBhandari/Concert-Ticket-Booking.git
+
+cd Concert-Ticket-Booking
+
+```
+
+```bash
 docker compose up -d                 # Postgres on localhost:5433 (schema + seed load automatically)
 
+## for backend
 cd backend
-cp .env.example .env
+cp .env.example .env 
+## for windows use copy .env.example .env
 npm install
 npm run dev                          # API on http://localhost:4000
 
+## for frontend
 cd ../frontend
 cp .env.example .env
+## for windows use copy .env.example .env
 npm install
 npm run dev                          # UI on http://localhost:5173
 ```
