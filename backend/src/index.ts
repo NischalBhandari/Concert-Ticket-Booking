@@ -5,6 +5,7 @@ import { pool } from "./db";
 import eventsRouter from "./routes/events.routes";
 import userRouter from "./routes/users.routes";
 import bookingsRouter from "./routes/bookings.routes";
+import { startSweeper } from "./jobs/sweeper";
 
 
 const app = express();
@@ -31,3 +32,4 @@ const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
 });
+startSweeper()

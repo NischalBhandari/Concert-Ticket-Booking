@@ -95,3 +95,11 @@ export async function freeSeats(client:PoolClient, bookingId: string): Promise<n
     const res  = await client.query(`UPDATE seats set booking_id = NULL where booking_id = $1 `, [bookingId]) ;
     return res.rowCount ?? 0;
 }
+
+
+
+export async function findExpiredIds(db: Pool | PoolClient, limit = 100): Promise<string[]> {
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT id FROM bookings WHERE status = 'pending' AND expires_at < now() LIMIT $1`, [limit]);
+  return rows.map(r => r.id);
+}
