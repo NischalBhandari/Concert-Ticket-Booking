@@ -1,13 +1,20 @@
 :root {
   font-family: system-ui, sans-serif;
-  color: #1a1a2e;
-  background: #f5f6fa;
+  color: #111;
+  background: #f6f6f6;
 }
 
 body {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  margin-top: 0;
+}
+
+/* Layout */
 .app {
   max-width: 1000px;
   margin: 0 auto;
@@ -28,12 +35,19 @@ body {
   align-items: start;
 }
 
+@media (max-width: 700px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Tier cards */
 .card {
   background: #fff;
-  border-radius: 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
   padding: 20px;
   margin-bottom: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -44,13 +58,12 @@ body {
 }
 
 .price {
-  font-size: 1.4rem;
+  font-size: 1.3rem;
   font-weight: 700;
-  color: #4f46e5;
 }
 
 .muted {
-  color: #6b7280;
+  color: #6b6b6b;
   font-size: .9rem;
 }
 
@@ -61,48 +74,132 @@ body {
 }
 
 .qty button {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: 1px solid #d1d5db;
+  border: 1px solid #cfcfcf;
   background: #fff;
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   cursor: pointer;
 }
 
-.cart {
-  background: #fff;
-  border-radius: 12px;
-  padding: 20px;
-  position: sticky;
-  top: 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
-}
-
-.btn {
-  width: 100%;
-  padding: 12px;
-  border: 0;
-  border-radius: 8px;
-  background: #4f46e5;
-  color: #fff;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.btn:disabled {
-  background: #a5b4fc;
+.qty button:disabled {
+  opacity: .35;
   cursor: not-allowed;
 }
 
-.btn.secondary {
-  background: #e5e7eb;
-  color: #111;
+/* Cart */
+.cart {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  padding: 20px;
+  position: sticky;
+  top: 24px;
 }
 
+.cart hr {
+  border: 0;
+  border-top: 1px solid #eee;
+  margin: 12px 0;
+}
+
+/* User dropdown */
+select.user-select {
+  padding: 8px 32px 8px 12px;
+  border: 1px solid #cfcfcf;
+  border-radius: 6px;
+  background-color: #fff;
+  font-size: .95rem;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+select.user-select:focus {
+  outline: 2px solid #111;
+  outline-offset: 1px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background .15s, transform .05s;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  background: #e5e5e5;
+  color: #9a9a9a;
+  border-color: #e5e5e5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: #111;
+  color: #fff;
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #333;
+}
+
+.btn-success {
+  background: #15803d;
+  color: #fff;
+}
+
+.btn-success:hover:not(:disabled) {
+  background: #166534;
+}
+
+.btn-danger {
+  background: #fff;
+  color: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+.btn-outline {
+  background: #fff;
+  color: #111;
+  border-color: #111;
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: #f2f2f2;
+}
+
+.btn-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+/* Messages and screens */
 .error {
-  background: #fee2e2;
+  background: #fef2f2;
   color: #991b1b;
+  border: 1px solid #fecaca;
   padding: 12px;
   border-radius: 8px;
   margin-bottom: 16px;
@@ -110,9 +207,10 @@ body {
 
 .panel {
   background: #fff;
-  border-radius: 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
   padding: 32px;
-  max-width: 420px;
+  max-width: 440px;
   margin: 40px auto;
   text-align: center;
 }
@@ -120,10 +218,5 @@ body {
 .timer {
   font-size: 2rem;
   font-weight: 700;
-}
-
-@media (max-width: 700px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
+  margin: 4px 0 8px;
 }
