@@ -12,6 +12,15 @@ export interface BookingRow {
     updated_at: Date;
 }
 
+export interface BookingRowItem{
+    id: number;
+    booking_id: string;
+    item_price_cents: number;
+    quantity: number;
+    tier_id: number;
+    created_at: Date;
+}
+
 
 
 export interface BookingItemInput {
@@ -23,4 +32,13 @@ export interface BookingItemInput {
 export interface BookingRequestBody {
     eventId: number;
     items: BookingItemInput[];
+};
+
+
+
+export interface TierRow{
+    id: number;
+    name: string;
+    kind: "seated" | "standing";
+    price_cents: number;
 };

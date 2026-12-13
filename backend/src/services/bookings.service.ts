@@ -1,9 +1,12 @@
 import {pool} from "../db";
-import { BookingItemInput } from "../types";
+import { BookingItemInput, BookingRow } from "../types";
 import * as repo from "../repositories/bookings.repository";
+import * as tierRepo from '../repositories/tiers.repository';
 
 export class SoldOutError extends Error {}
 export class NotFoundError extends Error {}
+export class ConflictError extends Error {}
+export class CannotReleaseError extends Error {}
 
 
 export async function createBooking(userId:number, eventId: number, key:string, items:BookingItemInput[]){
@@ -17,7 +20,7 @@ export async function createBooking(userId:number, eventId: number, key:string, 
         const sorted = [...items].sort((a, b) => a.tierId - b.tierId);
         await client.query("BEGIN");
 
-        const tiers = await repo.getTiersForEvent(client, eventId, sorted.map(i => i.tierId));
+        const tiers = await tierRepo.getTiersForEvent(client, eventId, sorted.map(i => i.tierId));
 
         if (tiers.length !== sorted.length) {
             throw new NotFoundError("invalid tierId");
@@ -37,7 +40,7 @@ export async function createBooking(userId:number, eventId: number, key:string, 
                 }
             }
             else{
-                const ok = await repo.decrementStanding(client, tier.id, item.quantity);
+                const ok = await tierRepo.decrementStanding(client, tier.id, item.quantity);
                 if (!ok) {
                     throw new SoldOutError(`not enough ${tier.name} tickets available`);
                 }
@@ -55,6 +58,56 @@ export async function createBooking(userId:number, eventId: number, key:string, 
             if (winner) return { booking: winner, replayed: true };
         }
         throw error;
+    }
+    finally {
+        client.release();
+    }
+}
+
+
+export async function paymentDone(bookingId: string){
+    const client = await pool.connect();
+    try{
+        await client.query("BEGIN");
+        let ok = await repo.markConfirmed(client, bookingId);
+
+        let booking = await repo.getBookingById(client, bookingId);
+        if(!booking){
+            throw new NotFoundError("No booking with this id");
+        }
+        if (!ok) throw new ConflictError(`booking is ${booking.status}`);
+        await client.query("COMMIT");
+        return booking
+
+    }
+    catch(err: any){
+        await client.query("ROLLBACK");
+        throw err;
+    }
+    finally{
+        client.release();
+    }
+
+}
+
+
+export async function releaseBooking(bookingId:string, status:"failed"| "expired"){
+    const client = await pool.connect();
+    try{
+        await client.query("BEGIN");
+        const released = await repo.markReleased(client, bookingId, status );
+        if(!released) throw new CannotReleaseError("Cannot release the booking");
+        await repo.freeSeats(client, bookingId);
+        await tierRepo.incrementStanding(client, bookingId);
+        
+        
+        await client.query("COMMIT");
+
+    }
+    catch(err:any){
+        await client.query("ROLLBACK");
+        throw err;
+
     }
     finally {
         client.release();

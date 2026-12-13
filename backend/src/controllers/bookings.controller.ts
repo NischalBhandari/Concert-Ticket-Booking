@@ -1,7 +1,7 @@
-import {Request, Response} from "express";
+import {NextFunction, Request, Response} from "express";
 
 import  {BookingItemInput, BookingRequestBody} from "../types";
-import { createBooking, NotFoundError, SoldOutError } from "../services/bookings.service";
+import { createBooking, NotFoundError, SoldOutError, paymentDone, releaseBooking, ConflictError, CannotReleaseError } from "../services/bookings.service";
 
 
 
@@ -52,4 +52,32 @@ export  async function createBookings(req: Request<BookingRequestBody>, res: Res
 
 
 
+}
+
+
+export async function confirmBooking(req: Request, res: Response, next: NextFunction) {
+  const { id } = req.params;
+  const { simulate } = req.body ?? {};
+    if (typeof id !== "string") {
+    return res.status(400).json({ error: "invalid booking id" });
+    }
+  if (simulate !== "success" && simulate !== "failure") {
+    return res.status(400).json({ error: 'simulate must be "success" or "failure"' });
+  }
+
+  try {
+    if (simulate === "success") {
+      const booking = await paymentDone(id);
+      return res.status(200).json({ booking });
+    }
+    await releaseBooking(id, "failed");
+    return res.status(200).json({ bookingId: id, status: "failed" });
+  } catch (err) {
+    if (err instanceof NotFoundError) return res.status(404).json({ error: err.message });
+    // Lost the race to the sweeper or a previous confirm/fail: booking is no longer pending
+    if (err instanceof ConflictError || err instanceof CannotReleaseError) {
+      return res.status(409).json({ error: err.message });
+    }
+    next(err); 
+  }
 }

@@ -1,5 +1,6 @@
-import {PoolClient} from "pg"
-import {BookingRow} from "../types"
+import {Pool, PoolClient} from "pg"
+import {BookingRow, BookingRowItem} from "../types"
+
 
 /**
  * 
@@ -11,8 +12,26 @@ import {BookingRow} from "../types"
 export  async function insertBooking(client: PoolClient, userId: number, eventId: number, idempotencyKey: string, total_cents: number, status: string = "pending"): Promise<BookingRow> {
    const {rows} = await client.query("INSERT INTO bookings (user_id, event_id, idempotency_key, total_cents, status, expires_at) VALUES ($1, $2, $3, $4, $5, now() + interval '15 minutes') RETURNING *", [userId, eventId, idempotencyKey, total_cents, status]);
    return rows[0];
-}   
+}
 
+
+export async function  getBookingById(client: PoolClient, id: string): Promise<BookingRow|null>{
+    const {rows} = await client.query("SELECT * from bookings WHERE id = $1", [id]);
+    const row =  rows[0];
+    if (!row) return null;
+    return row;
+}
+
+
+/**
+ * This  function locks the seats that are selected from here so that other threads cannot use them
+ * After being selected from here they are updated in another function 
+ * @param client 
+ * @param tierId 
+ * @param quantity 
+ * @param bookingId 
+ * @returns 
+ */
 export async function holdSeats(client: PoolClient, tierId: number, quantity: number, bookingId: string): Promise<number> {
     const {rows} = await client.query(`UPDATE seats SET booking_id = $1
                                         WHERE id IN (
@@ -32,30 +51,9 @@ export async  function findBookingByKey(client: PoolClient, idempotencyKey: stri
     return rows[0] ?? null;
 }
 
-export async function decrementStanding(client: PoolClient, tierId: number, quantity: number): Promise<boolean> {
-    const {rowCount} = await client.query("UPDATE tiers SET available = available - $1 WHERE id = $2 AND kind = 'standing' AND available >= $1", [quantity, tierId]);
-    if (rowCount === 0) {
-        return false;
-    }
-    return true;
-}
 
-export interface TierRow{
-    id: number;
-    name: string;
-    kind: "seated" | "standing";
-    price_cents: number;
-};
 
-export async function getTiersForEvent(client: PoolClient, eventId: number, tierIds: number[]): Promise<TierRow[]> {
-    const { rows } = await client.query<TierRow>(
-    `SELECT id, name, kind, price_cents
-    FROM tiers
-    WHERE event_id = $1 AND id = ANY($2::int[])`,
-    [eventId, tierIds]          
-    );
-    return rows;
-}
+
 
 
 export async function insertBookingItem(
@@ -66,4 +64,34 @@ export async function insertBookingItem(
      VALUES ($1, $2, $3, $4)`,
     [bookingId, tierId, quantity, unitPriceCents]
   );
+}
+
+export async function getBookingItems(client:PoolClient, bookingId: string): Promise<BookingRowItem[]>{
+    const {rows} = await client.query(`SELECT * FROM booking_items where booking_id = $1`, [bookingId]);
+    return rows;
+}
+
+
+/**
+ * After the state is left pending from the earlier function this updates the state to confirmed state
+ * @param client 
+ * @param bookingId 
+ * @returns 
+ */
+export async function markReleased(client: PoolClient, bookingId: string, state: string): Promise<boolean>{
+
+   const res =  await client.query(`UPDATE bookings set STATUS = $1 WHERE id = $2 AND status='pending' Returning *`, [state, bookingId])  ;  
+   return (res.rowCount ?? 0) > 0
+}
+
+export async function markConfirmed(client: PoolClient, bookingId: string): Promise<boolean>{
+   const res =  await client.query(`UPDATE bookings set STATUS = 'confirmed' WHERE id = $1 AND status = 'pending' AND expires_at > now() Returning *`, [ bookingId])  ;  
+   return (res.rowCount ?? 0) > 0
+}
+
+
+export async function freeSeats(client:PoolClient, bookingId: string): Promise<number>{
+
+    const res  = await client.query(`UPDATE seats set booking_id = NULL where booking_id = $1 `, [bookingId]) ;
+    return res.rowCount ?? 0;
 }
