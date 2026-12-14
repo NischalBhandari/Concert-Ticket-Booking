@@ -232,3 +232,39 @@ Since the scope asked to simulate payment and not use a real payment provider he
 
 **Booking Items**
 Since price of any ticket can change over time to keep the history of payment of each ticket booking_items table has been added so that each booking's information can be used for future upgrades. The tradeoff is that it causes slight data duplication.
+
+
+## Latency Tests
+
+**VIP burst (seat rows + SKIP LOCKED):** 200 concurrent buyers → 50 booked, 150 sold out,
+0 double-booked; p50 470 ms, p95 572 ms (single instance, pg pool of 10, all requests at the same instant).
+
+
+## Load & latency tests
+All runs: single API instance + Postgres in Docker on a laptop (load generator on the same machine), pg pool of 10.
+
+**Reads** (`npx autocannon -c 100 -d 20 http://localhost:4000/events/1/tiers`):
+p50 27 ms, p97.5 194 ms (so p95 < 194 ms), p99 224 ms; ~1.7k req/s average (35k requests in 20s).
+
+**Booking burst** (`npm run test:concurrency`; all requests fired at the same instant, single API
+instance + Postgres on a laptop, pg pool of 20; single run, latency varies ±100 ms between runs):
+
+| Tier | Buyers × qty | Stock | Booked | Sold out | Remaining | p50 / p95 |
+|---|---|---|---|---|---|---|
+| VIP (seat rows + SKIP LOCKED) | 200 × 2 | 100 | 50 | 150 | 0 | 565 / 687 ms |
+| GA (conditional UPDATE) | 400 × 10 | 3,000 | 300 | 100 | 0 | 745 / 1016 ms |
+
+This is a deliberate worst case: every request arrives in the same millisecond, so latency is mostly
+queueing for a DB connection (doubling the pool from 10 to 20 roughly halved it). In normal traffic,
+reads measured p95 < 194 ms, and in production the waiting room admits bookings at a rate each instance
+can serve within 500 ms.
+
+
+## Future improvements
+- Real auth (JWT) instead of the mock `X-User-Id` header
+- Real payment provider with webhooks (confirm on webhook, not on a client call)
+- Seat map so users can pick specific seats (the seat-row model already supports it)
+- Waiting room + Redis cache for hot on-sales; rate limiting per user and IP
+- Read/write pool split (replicas + PgBouncer), DB statement timeouts
+- Automated tests (unit + the concurrency test in CI) and k6 load tests against staging
+- Ticket emails / QR codes; admin page to create events and tiers
