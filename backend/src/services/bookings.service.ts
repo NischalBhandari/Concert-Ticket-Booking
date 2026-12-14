@@ -17,6 +17,8 @@ export async function createBooking(userId:number, eventId: number, key:string, 
         const existing = await repo.findBookingByKey(client, key);
         if (existing) return { booking: existing, replayed: true };
 
+        // Concurrency: lock tiers in a consistent order (by tierId) so two multi-tier bookings
+        // can't each hold one lock and wait on the other (deadlock).
         const sorted = [...items].sort((a, b) => a.tierId - b.tierId);
         await client.query("BEGIN");
 
@@ -53,6 +55,9 @@ export async function createBooking(userId:number, eventId: number, key:string, 
     }
     catch (error:any) {
         await client.query("ROLLBACK");
+    // Idempotency: bookings.idempotency_key is UNIQUE. If a retry/double-click with the same key
+    // races us, the insert fails with 23505 (unique violation); we roll back and return the
+    // original booking instead of creating a duplicate.
         if (error.code === "23505") {
             const winner = await repo.findBookingByKey(client, key);
             if (winner) return { booking: winner, replayed: true };

@@ -2,6 +2,7 @@ import { pool } from "../db";
 import { findExpiredIds } from "../repositories/bookings.repository";
 import { CannotReleaseError, releaseBooking } from "../services/bookings.service";
 
+// Releases expired holds in batches of 100 to keep each transaction short.
 export function startSweeper(invervalMs = 30_000){
     let running = false;
     setInterval(async () => {

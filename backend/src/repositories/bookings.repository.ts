@@ -26,6 +26,10 @@ export async function  getBookingById(client: PoolClient, id: string): Promise<B
 /**
  * This  function locks the seats that are selected from here so that other threads cannot use them
  * After being selected from here they are updated in another function 
+ * 
+ * Concurrency: FOR UPDATE locks the chosen seats for this transaction; SKIP LOCKED makes
+ * concurrent buyers skip seats another transaction is holding instead of waiting,
+ * so two buyers can never claim the same seat and nobody blocks.
  * @param client 
  * @param tierId 
  * @param quantity 
@@ -72,18 +76,16 @@ export async function getBookingItems(client:PoolClient, bookingId: string): Pro
 }
 
 
-/**
- * After the state is left pending from the earlier function this updates the state to confirmed state
- * @param client 
- * @param bookingId 
- * @returns 
- */
+// Concurrency: status='pending' guard — only a live hold can be released. If the sweeper and a
+// failed payment race, one UPDATE matches and the other gets 0 rows, so tickets are freed once.
 export async function markReleased(client: PoolClient, bookingId: string, state: string): Promise<boolean>{
 
    const res =  await client.query(`UPDATE bookings set STATUS = $1 WHERE id = $2 AND status='pending' Returning *`, [state, bookingId])  ;  
    return (res.rowCount ?? 0) > 0
 }
 
+// Concurrency: confirm only if still pending AND not expired. A payment arriving after the hold
+// expired (or after the sweeper released it) updates 0 rows, so it can't confirm freed tickets.
 export async function markConfirmed(client: PoolClient, bookingId: string): Promise<boolean>{
    const res =  await client.query(`UPDATE bookings set STATUS = 'confirmed' WHERE id = $1 AND status = 'pending' AND expires_at > now() Returning *`, [ bookingId])  ;  
    return (res.rowCount ?? 0) > 0

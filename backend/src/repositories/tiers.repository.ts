@@ -17,6 +17,7 @@ export async function getTiersWithAvailability(eventId: number): Promise<TierAva
 
 /**
  * This decrements the number of available avaialble tickets
+ * Concurrency: check and decrement in ONE atomic statement. If two requests race, Postgres row-locks the tier so they run one after the other; the WHERE available >= qty means the second one updates 0 rows (sold out) instead of going below zero.
  * @param client 
  * @param tierId 
  * @param quantity 
@@ -30,6 +31,9 @@ export async function decrementStanding(client: PoolClient, tierId: number, quan
     return true;
 }
 
+// Returns GA tickets to the counter. UPDATE ... FROM joins booking_items to tiers;
+// bi.tier_id = tiers.id links each item to its tier. Only called after markReleased
+// succeeded, so tickets are never returned twice.
 export async function incrementStanding(client:PoolClient, bookingId: string){
     const res = await client.query("Update tiers SET available = available + bi.quantity FROM booking_items bi WHERE bi.booking_id = $1  AND bi.tier_id = tiers.id AND kind = 'standing' ", [ bookingId]);
     return res.rowCount ?? 0;
