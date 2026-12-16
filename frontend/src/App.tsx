@@ -1,7 +1,7 @@
 import { useBookingFlow } from "./hooks/useBookingFlow";
 import { TierCard } from "./components/TierCard";
 import { Checkout } from "./components/Checkout";
-import { Cart } from "./components/cart";
+import { Cart } from "./components/Cart";
 import { downloadTicket } from "./ticketPdft";
 
 const EVENT_ID = 1;
